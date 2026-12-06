@@ -13,4 +13,5 @@ export const PALETTE = {
   SELECTED_HEADER: "#DCE8E3",
   FLASH: "#FFE07A",
   FAILURE: "#9A4D12",
+  SCRIM: "#1E232199",
 } as const;
