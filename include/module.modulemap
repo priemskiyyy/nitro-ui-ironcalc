@@ -1,0 +1,4 @@
+module IronCalcCore {
+  header "ironcalc_core.h"
+  export *
+}
