@@ -4,12 +4,13 @@
 # ///
 """Writes the demo's sample workbooks with openpyxl, so they come from a writer other than IronCalc.
 
-    uv run samples/make_samples.py
+    uv run scripts/make-samples.py
 
 The numbers are made up, and the sales come from a seeded generator, so the files are the same every run.
 """
 
 import random
+import re
 import zipfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -25,7 +26,10 @@ from PIL import Image as Picture
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-HERE = Path(__file__).parent
+SAMPLES = Path(__file__).parent.parent / "samples"
+# When the files say they were saved, the same every run.
+SAVED_AT = "2026-12-01T09:00:00Z"
+ZIP_TIME = (2026, 12, 1, 9, 0, 0)
 HEADER_FONT = Font(bold=True, color="FFFFFF")
 HEADER_FILL = PatternFill("solid", start_color="2F5D50")
 TOTAL_FONT = Font(bold=True)
@@ -116,7 +120,8 @@ def budget():
             cell.number_format = number_format
     widths(sheet, [22, 13, 12, 12, 12, 13, 12, 16])
     sheet.freeze_panes = "B7"
-    workbook.save(HERE / "budget.xlsx")
+    workbook.save(SAMPLES / "budget.xlsx")
+    settle(SAMPLES / "budget.xlsx")
 
 
 def loan():
@@ -165,7 +170,8 @@ def loan():
             sheet.cell(row=row, column=column).number_format = EUROS
     widths(sheet, [16, 12, 14, 16, 14, 14, 14])
     sheet.freeze_panes = "A9"
-    workbook.save(HERE / "loan.xlsx")
+    workbook.save(SAMPLES / "loan.xlsx")
+    settle(SAMPLES / "loan.xlsx")
 
 
 def sales():
@@ -244,7 +250,8 @@ def sales():
         summary.cell(row=row, column=4).number_format = PERCENT
         summary.cell(row=row, column=5).number_format = EUROS
     widths(summary, [18, 15, 10, 10, 15])
-    workbook.save(HERE / "sales.xlsx")
+    workbook.save(SAMPLES / "sales.xlsx")
+    settle(SAMPLES / "sales.xlsx")
 
 
 def features():
@@ -277,29 +284,36 @@ def features():
     chart.add_data(Reference(sheet, min_col=2, min_row=1, max_row=5), titles_from_data=True)
     chart.set_categories(Reference(sheet, min_col=1, min_row=2, max_row=5))
     sheet.add_chart(chart, "H2")
-    picture = HERE / "picture.png"
+    picture = SAMPLES / "picture.png"
     Picture.new("RGB", (40, 40), (47, 93, 80)).save(picture)
     sheet.add_image(Image(picture), "H20")
     sheet.protection.sheet = True
     sheet.print_options.gridLines = True
     workbook.create_sheet("Hidden").sheet_state = "hidden"
     workbook["Hidden"]["A1"] = "=Features!B2+1"
-    workbook.save(HERE / "features.xlsx")
+    workbook.save(SAMPLES / "features.xlsx")
     picture.unlink()
-    excel_style_comment_links(HERE / "features.xlsx")
+    settle(SAMPLES / "features.xlsx", excel_style_comment_links)
 
 
-def excel_style_comment_links(path):
-    """Points the sheet at its comments relative to itself, as Excel does. openpyxl writes the path from the root, and
-    IronCalc 0.9.1 then fails to open the whole file, as it reads only relative paths for comments."""
+def settle(path, rewrite=lambda name, data: data):
+    """Rewrites the file with `rewrite` applied to each part, and with the times openpyxl stamps on a save, in its
+    properties and on each part of the zip, set to one date, so each run writes the same bytes."""
     with zipfile.ZipFile(path) as archive:
-        parts = [(info, archive.read(info.filename)) for info in archive.infolist()]
+        parts = [(info.filename, archive.read(info.filename)) for info in archive.infolist()]
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-        for info, data in parts:
-            if info.filename.startswith("xl/worksheets/_rels/"):
-                data = data.replace(b'Target="/xl/comments/', b'Target="../comments/')
-            archive.writestr(info, data)
+        for name, data in parts:
+            if name == "docProps/core.xml":
+                data = re.sub(rb"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", SAVED_AT.encode(), data)
+            archive.writestr(zipfile.ZipInfo(name, date_time=ZIP_TIME), rewrite(name, data))
 
+
+def excel_style_comment_links(name, data):
+    """Points a sheet at its comments relative to itself, as Excel does. openpyxl writes the path from the root, and
+    IronCalc 0.9.1 then fails to open the whole file, as it reads only relative paths for comments."""
+    if name.startswith("xl/worksheets/_rels/"):
+        return data.replace(b'Target="/xl/comments/', b'Target="../comments/')
+    return data
 
 budget()
 loan()
