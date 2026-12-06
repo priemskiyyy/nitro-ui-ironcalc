@@ -131,18 +131,20 @@ The same Rust core, built as a static library for each ABI and linked into Nitro
 
 ## Numbers
 
-Measured in Release builds, with nothing else building or running; the iPhone 17's are still to come. Tapping the line at the bottom of the demo runs the benchmark: the sales sample opened 5 times, then a number in it changed 10 times, each worked out before the next, then the workbook exported 5 times. The table gives the medians. Scrolling is 15 flicks up and down its rows, with the frames counted by `dumpsys gfxinfo`, so on Android only.
+Measured in Release builds, with nothing else building or running; the iPhone 17's are still to come. Tapping the line at the bottom of the demo runs the benchmark: the sales sample opened 5 times, then a number in it changed 10 times, each worked out before the next, then the workbook exported 5 times. The table gives the medians. Scrolling is 10 flicks down its rows, with the frames counted by `dumpsys gfxinfo`, so on Android only.
 
 |                                           | iPhone 17 | Galaxy A14 |
 | ----------------------------------------- | --------: | ---------: |
-| Opening the sales sample, 3.9 MB          |       TBD |     793 ms |
+| Opening the sales sample, 378 KB          |       TBD |     808 ms |
 | A change in it, worked out                |       TBD |     252 ms |
-| Exporting it                              |       TBD |     319 ms |
-| Scrolling its 10,000 rows, frames on time |         — |        77% |
+| Exporting it                              |       TBD |     312 ms |
+| Scrolling its 10,000 rows, frames on time |         — |        96% |
+
+While it scrolls, most of a frame's work on the A14 is binding the rows that come in, about 5 ms each on the UI thread: 2 ms of that is NitroUI's list rendering its portal for every row it holds, whichever row is bound, and 2 ms is the row's cells.
 
 ### Size
 
-IronCalc adds 7.3 MB to the iPhone app and 7.3 MB to the Android one, which stores its native libraries uncompressed. Compressed, as the stores send them, that's about 2.4 MB and 2.5 MB to download. Measured against the same demo in Release, for arm64, with the module taken out and a blank screen in place of the grid; the demo's JavaScript is 0.2 MB of it.
+IronCalc adds 7.3 MB to the iPhone app and 7.3 MB to the Android one, which stores its native libraries uncompressed. Compressed, as the stores send them, that's about 2.4 MB and 2.5 MB to download. Measured against the same demo in Release, for arm64, with the module taken out and a blank screen in place of the grid; the demo's JavaScript is 0.2 MB of it. Built for size rather than speed, IronCalc is 0.7 MB smaller and up to 11% slower, so it's built for speed.
 
 ## What's here
 
