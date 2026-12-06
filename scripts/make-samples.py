@@ -57,7 +57,7 @@ def budget():
     sheet = workbook.active
     sheet.title = "Budget"
     sheet["A1"] = "Household budget"
-    sheet["A1"].font = Font(bold=True, size=16)
+    sheet["A1"].font = Font(bold=True, size=14)
     sheet["A3"] = "Monthly income"
     sheet["B3"] = 3200
     sheet["B3"].number_format = EUROS
@@ -118,7 +118,7 @@ def budget():
         cell = sheet.cell(row=row, column=2, value=formula)
         if number_format is not None:
             cell.number_format = number_format
-    widths(sheet, [22, 13, 12, 12, 12, 13, 12, 16])
+    widths(sheet, [24, 13, 12, 12, 12, 13, 12, 16])
     sheet.freeze_panes = "B7"
     workbook.save(SAMPLES / "budget.xlsx")
     settle(SAMPLES / "budget.xlsx")

@@ -431,7 +431,7 @@ fn a_saved_workbook_keeps_its_formats_widths_and_frozen_panes() {
     let mut reopened = Workbook::open(&original.xlsx());
 
     assert_eq!(reopened.text(0, 3, 2), "3,200.00 €");
-    assert!((reopened.column_width(0, 1) - 22.0).abs() < 0.01);
+    assert!((reopened.column_width(0, 1) - 24.0).abs() < 0.01);
     let sheet = reopened.sheet(0).expect("the sheet exists");
     assert_eq!((sheet.frozen_rows, sheet.frozen_columns), (6, 1));
     let header = reopened.cell(0, 6, 1);
@@ -457,7 +457,7 @@ fn styles_bring_their_fonts_fills_borders_and_alignment() {
     assert_eq!(style.top.width, 1);
     assert_eq!(style.bottom.width, 0);
     let style = workbook.style(title.style).expect("the title's style was read");
-    assert!((style.font_size - 16.0).abs() < f64::EPSILON);
+    assert!((style.font_size - 14.0).abs() < f64::EPSILON);
     assert_eq!(style.fill_color, 0, "no fill is none, not white");
 }
 
@@ -488,7 +488,7 @@ fn a_number_format_gives_its_colour_to_the_numbers_it_colours() {
 fn widths_come_in_excels_unit_and_heights_in_points() {
     let workbook = Workbook::open(BUDGET);
 
-    assert!((workbook.column_width(0, 1) - 22.0).abs() < 0.01);
+    assert!((workbook.column_width(0, 1) - 24.0).abs() < 0.01);
     assert!(
         (workbook.column_width(0, 20) - 10.0).abs() < 0.01,
         "IronCalc's default width"
