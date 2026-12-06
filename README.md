@@ -111,7 +111,7 @@ The demo draws less than IronCalc keeps: italic, underlined and struck-through t
 ## How it works
 
 - **A thread for each workbook.** IronCalc never runs on the main thread or JavaScript's. Opening a workbook makes a serial queue on iOS, and an executor with one thread on Android, which ends once it's idle for 30 seconds. Reads, edits and exports run on it one at a time and resolve on the main thread.
-- **Full recalculation.** IronCalc works out every formula again after each edit, and its evaluator replays deep chains of formulas instead of recursing, so it needs no big thread stack. On the 10,000-row sales sample that's TBD ms on the phones.
+- **Full recalculation.** IronCalc works out every formula again after each edit, and its evaluator replays deep chains of formulas instead of recursing, so it needs no big thread stack. On the 10,000-row sales sample that's 252 ms on a Galaxy A14, and TBD on an iPhone 17.
 - **Only the cells on screen.** The grid reads 32 rows at a time, the page on screen and one either side, as one block: each cell's text as its number format shows it, its kind, its style's index and a colour the format gives, such as red for negatives. IronCalc builds each style once per workbook, and a block carries the styles its cells use, each once. After an edit, the pages on screen are read again, and the cells whose text, colour or style changed flash yellow.
 - **The grid.** A horizontal NitroUI `List` holds the sheet as one item, and inside it a vertical `List` recycles the rows. NitroUI 0.3 has no scroll events, so the row numbers and frozen columns are pinned by native code that follows the list's offset, with key-value observing on iOS and a scroll listener on Android. Frozen rows sit above the vertical list. Gridlines are the gaps between cells.
 - **Text that runs on.** Left-aligned text too long for its column runs on over the empty cells to its right, as in Excel, drawn over them while taps go through to them. NitroUI can't measure text, so its width is guessed from its letters, generously.
@@ -125,21 +125,24 @@ The same Rust core, built as a static library for each ABI and linked into Nitro
 ## The demo
 
 - It opens the household budget, and the Open menu has three more samples, made by `scripts/make-samples.py` with made-up numbers: a loan of 300 monthly payments, a sales sheet of 10,000 rows with `XLOOKUP` and a `SUMIF` on another sheet, and one of each Excel feature. **From Files…** opens the system's picker.
-- Tap a cell to select it, type a number or a formula in the formula bar, and Return puts it in the cell and moves down a row. The cells it changed flash. Undo and Redo sit beside the bar, and the line at the bottom says how long IronCalc took.
+- Tap a cell to select it, type a number or a formula in the formula bar, and Return puts it in the cell and moves down a row. The cells it changed flash. Undo and Redo sit beside the bar, and the line at the bottom says how long IronCalc took. Tapping that line runs the benchmark.
 - **Share** exports the workbook and opens the share sheet. The app opens workbooks other apps send it.
 - It stays light and in portrait.
 
 ## Numbers
 
-TBD: measured on an iPhone 17 and a Galaxy A14, in Release builds, with nothing else building or running.
+Measured in Release builds, with nothing else building or running; the iPhone 17's are still to come. Tapping the line at the bottom of the demo runs the benchmark: the sales sample opened 5 times, then a number in it changed 10 times, each worked out before the next, then the workbook exported 5 times. The table gives the medians. Scrolling is 15 flicks up and down its rows, with the frames counted by `dumpsys gfxinfo`, so on Android only.
 
-|                                        | iPhone 17 | Galaxy A14 |
-| -------------------------------------- | --------: | ---------: |
-| Opening the sales sample, 3.7 MB       |       TBD |        TBD |
-| An edit on it, recalculated            |       TBD |        TBD |
-| Exporting it                           |       TBD |        TBD |
-| Scrolling its 10,000 rows, frames kept |       TBD |        TBD |
-| Size added to the app                  |       TBD |        TBD |
+|                                           | iPhone 17 | Galaxy A14 |
+| ----------------------------------------- | --------: | ---------: |
+| Opening the sales sample, 3.9 MB          |       TBD |     793 ms |
+| A change in it, worked out                |       TBD |     252 ms |
+| Exporting it                              |       TBD |     319 ms |
+| Scrolling its 10,000 rows, frames on time |         — |        77% |
+
+### Size
+
+IronCalc adds 7.3 MB to the iPhone app and 7.3 MB to the Android one, which stores its native libraries uncompressed. Compressed, as the stores send them, that's about 2.4 MB and 2.5 MB to download. Measured against the same demo in Release, for arm64, with the module taken out and a blank screen in place of the grid; the demo's JavaScript is 0.2 MB of it.
 
 ## What's here
 
