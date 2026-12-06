@@ -4,9 +4,9 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::panic::{self, AssertUnwindSafe};
 
-use ironcalc::base::cell::CellValue;
 use ironcalc::base::formatter::format::format_number;
-use ironcalc::base::locale::get_locale;
+use ironcalc::base::language::{Language, get_language};
+use ironcalc::base::locale::{Locale, get_locale};
 use ironcalc::base::types::{
     BorderItem, BorderStyle, Cell, CellType, Color, HorizontalAlignment, SheetState, Style, VerticalAlignment,
 };
@@ -115,10 +115,13 @@ pub struct Cells {
     pub colors: Vec<u32>,
 }
 
-/// An IronCalc workbook, and the styles its cells have been read with, by IronCalc's own index for each style.
+/// An IronCalc workbook, and the styles its cells have been read with, by IronCalc's own index for each style, each
+/// with its number format.
 pub struct Workbook {
     model: UserModel<'static>,
-    styles: HashMap<i32, CellStyle>,
+    styles: HashMap<i32, (CellStyle, String)>,
+    locale: &'static Locale,
+    language: &'static Language,
 }
 
 impl Workbook {
@@ -129,7 +132,7 @@ impl Workbook {
         // phone doesn't, so the model starts in UTC and moves.
         let mut model = Model::new_empty(NEW_WORKBOOK_NAME, LOCALE, "UTC", LANGUAGE)?;
         model.set_timezone(timezone)?;
-        Ok(Workbook::from_model(model))
+        Workbook::from_model(model)
     }
 
     /// The workbook in `xlsx`, the bytes of an Excel file, with every formula evaluated.
@@ -143,14 +146,16 @@ impl Workbook {
             model.evaluate();
             Ok(model)
         })?;
-        Ok(Workbook::from_model(model))
+        Workbook::from_model(model)
     }
 
-    fn from_model(model: Model<'static>) -> Workbook {
-        Workbook {
+    fn from_model(model: Model<'static>) -> Result<Workbook, String> {
+        Ok(Workbook {
             model: UserModel::from_model(model),
             styles: HashMap::new(),
-        }
+            locale: get_locale(LOCALE)?,
+            language: get_language(LANGUAGE)?,
+        })
     }
 
     pub fn sheet_count(&self) -> u32 {
@@ -197,62 +202,36 @@ impl Workbook {
 
     fn read_cell(&mut self, sheet: u32, row: i32, column: i32, cells: &mut Cells) {
         let model = self.model.get_model();
-        let kind = self.kind(sheet, row, column);
-        let text = model.get_formatted_cell_value(sheet, row, column).unwrap_or_default();
         let style_index = model.get_cell_style_index(sheet, row, column).unwrap_or(0);
-        let style = model.get_style_for_cell(sheet, row, column).unwrap_or_default();
-        let color = self.format_color(sheet, row, column, kind, &style.num_fmt);
         if !self.styles.contains_key(&style_index) {
+            let style = model.get_style_for_cell(sheet, row, column).unwrap_or_default();
             let resolved = self.resolve(&style);
-            self.styles.insert(style_index, resolved);
+            self.styles.insert(style_index, (resolved, style.num_fmt));
         }
+        let (_, number_format) = &self.styles[&style_index];
+        let cell = model
+            .workbook
+            .worksheet(sheet)
+            .ok()
+            .and_then(|worksheet| worksheet.cell(row, column));
+        // IronCalc formats a number through a closure it may call more than once, so the colour comes out through a
+        // shared cell rather than a captured variable.
+        let color = std::cell::Cell::new(0);
+        let text = cell.as_deref().map_or_else(String::new, |cell| {
+            cell.formatted_value(&model.workbook.shared_strings, self.language, |value| {
+                let formatted = format_number(value, number_format, self.locale);
+                color.set(format_color(formatted.color));
+                formatted.text
+            })
+        });
         cells.text.push_str(&text);
         // A block's text is far shorter than 4 GB: it's what fits on a screen or two.
         cells
             .text_ends
             .push(u32::try_from(cells.text.len()).unwrap_or(u32::MAX));
         cells.styles.push(style_index);
-        cells.kinds.push(kind as u8);
-        cells.colors.push(color);
-    }
-
-    fn kind(&self, sheet: u32, row: i32, column: i32) -> CellKind {
-        let Ok(worksheet) = self.model.get_model().workbook.worksheet(sheet) else {
-            return CellKind::Empty;
-        };
-        let Some(cell) = worksheet.cell(row, column) else {
-            return CellKind::Empty;
-        };
-        if matches!(*cell, Cell::EmptyCell { .. }) {
-            return CellKind::Empty;
-        }
-        match cell.get_type() {
-            CellType::Number => CellKind::Number,
-            CellType::Text | CellType::Array | CellType::CompoundData => CellKind::Text,
-            CellType::LogicalValue => CellKind::Boolean,
-            CellType::ErrorValue => CellKind::Error,
-        }
-    }
-
-    /// The colour a number's format gives it, such as red for negative amounts in `#,##0;[Red]-#,##0`, or 0.
-    fn format_color(&self, sheet: u32, row: i32, column: i32, kind: CellKind, format: &str) -> u32 {
-        if kind != CellKind::Number {
-            return 0;
-        }
-        let model = self.model.get_model();
-        let Ok(CellValue::Number(value)) = model.get_cell_value_by_index(sheet, row, column) else {
-            return 0;
-        };
-        let Ok(locale) = get_locale(&model.get_locale()) else {
-            return 0;
-        };
-        // IronCalc's lexer numbers `[Color 1]` to `[Color 56]` from 1 too, clashing with the named colours after
-        // black, so only the names are known.
-        format_number(value, format, locale)
-            .color
-            .and_then(|index| usize::try_from(index).ok())
-            .and_then(|index| FORMAT_COLORS.get(index).copied())
-            .unwrap_or(0)
+        cells.kinds.push(cell.as_deref().map_or(CellKind::Empty, kind) as u8);
+        cells.colors.push(color.get());
     }
 
     fn resolve(&self, style: &Style) -> CellStyle {
@@ -296,7 +275,7 @@ impl Workbook {
 
     /// The style read with some cell, by the index `cells` gave, or `None` for an index it hasn't given.
     pub fn style(&self, index: i32) -> Option<CellStyle> {
-        self.styles.get(&index).copied()
+        self.styles.get(&index).map(|(style, _)| *style)
     }
 
     /// What was typed in the cell: its formula, with its `=`, or its value as it would be typed.
@@ -347,6 +326,28 @@ fn unpanicked<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> 
             .unwrap_or_else(|| "IronCalc failed, and didn't say why.".to_owned());
         Err(format!("IronCalc failed: {message}"))
     })
+}
+
+fn kind(cell: &Cell) -> CellKind {
+    if matches!(cell, Cell::EmptyCell { .. }) {
+        return CellKind::Empty;
+    }
+    match cell.get_type() {
+        CellType::Number => CellKind::Number,
+        CellType::Text | CellType::Array | CellType::CompoundData => CellKind::Text,
+        CellType::LogicalValue => CellKind::Boolean,
+        CellType::ErrorValue => CellKind::Error,
+    }
+}
+
+/// The colour a number format names, such as red for negative amounts in `#,##0;[Red]-#,##0`, or 0 for none.
+fn format_color(index: Option<i32>) -> u32 {
+    // IronCalc's lexer numbers `[Color 1]` to `[Color 56]` from 1 too, clashing with the named colours after black, so
+    // only the names are known.
+    index
+        .and_then(|index| usize::try_from(index).ok())
+        .and_then(|index| FORMAT_COLORS.get(index).copied())
+        .unwrap_or(0)
 }
 
 fn horizontal(alignment: &HorizontalAlignment) -> Horizontal {
