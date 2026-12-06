@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The folder in the cache that Workbook.exportXlsx writes to, and only that one. -->
+<paths>
+  <cache-path name="ironcalc" path="ironcalc/" />
+</paths>

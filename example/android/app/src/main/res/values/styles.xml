@@ -1,0 +1,7 @@
+<resources>
+  <!-- Light in both appearances: a sheet is a white page, as in Excel, and NitroUI's input is black text in both. -->
+  <style name="NitroUITheme" parent="Theme.Material3.Light.NoActionBar">
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+  </style>
+</resources>

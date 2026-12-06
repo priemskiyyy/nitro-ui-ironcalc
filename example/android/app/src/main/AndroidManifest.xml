@@ -1,0 +1,33 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- No internet permission: IronCalc works out formulas on the phone. The debug build adds it, for the dev server. -->
+  <application android:label="@string/app_name" android:theme="@style/NitroUITheme">
+    <!-- Lets simpleperf profile a Release build, to see where a recalculation's time goes. -->
+    <profileable android:shell="true" />
+    <!-- Portrait only, as on iOS: the formula bar and the grid share the screen, one above the other. -->
+    <activity android:name=".MainActivity" android:enableOnBackInvokedCallback="true" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <!-- "Open with" and "Share" from Files, Drive or mail: IronCalc.onReceivedFile hands the workbook to JavaScript. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="content" />
+        <data android:scheme="file" />
+        <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+      </intent-filter>
+    </activity>
+    <!-- IronCalc.share hands the exported workbook to another app through this. NitroUI doesn't merge a module's
+         manifest, so the app declares it, with the authority the module asks for. -->
+    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.ironcalc" android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/ironcalc_files" />
+    </provider>
+  </application>
+</manifest>
