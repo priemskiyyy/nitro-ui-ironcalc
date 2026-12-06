@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["ironcalc"],
+  "apple": {
+    "moduleName": "IronCalc"
+  },
+  "android": {
+    "namespace": ["ironcalc"],
+    "cxxLibName": "IronCalc"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
