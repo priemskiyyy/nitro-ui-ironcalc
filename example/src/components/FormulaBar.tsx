@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
-import { Text, TextInput, View } from "nitro-ui-renderer";
+import { Text, TextInput, useKeyboardInset, View } from "nitro-ui-renderer";
 import type { TextInput as NativeTextInput } from "nitro-ui-renderer/hybrids";
 import { IronCalc } from "nitro-ui-ironcalc";
 
@@ -26,6 +26,7 @@ const FormulaBar: React.FunctionComponent<FormulaBarProps> = ({ document }) => {
   const sheet = useValue(document.sheet);
   const state = useValue(document.state);
   const input = useRef<NativeTextInput | null>(null);
+  const keyboardInset = useKeyboardInset();
 
   // What's typed in a cell can change with the selection, and with any change to the workbook, such as an undo.
   useEffect(() => {
@@ -44,6 +45,14 @@ const FormulaBar: React.FunctionComponent<FormulaBarProps> = ({ document }) => {
       isCurrent = false;
     };
   }, [document, sheet, selection, state]);
+
+  // Android's Back hides the keyboard but leaves the input focused, and a focused input with its cursor showing costs
+  // the grid smooth scrolling on a slow phone, so the input lets go once the keyboard is gone, however it went.
+  useEffect(() => {
+    if (keyboardInset === 0) {
+      input.current?.blur();
+    }
+  }, [keyboardInset]);
 
   return (
     <View
