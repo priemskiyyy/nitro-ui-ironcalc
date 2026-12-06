@@ -1,6 +1,7 @@
 import type React from "react";
 import { View } from "nitro-ui-renderer";
 import { IronCalc } from "nitro-ui-ironcalc";
+import type { View as NativeView } from "nitro-ui-renderer/hybrids";
 
 import RowCells from "components/RowCells";
 import RowNumber from "components/RowNumber";
@@ -11,6 +12,16 @@ import type { SheetLayout } from "types/SheetLayout";
 import { type CellCache, pageOf } from "utils/createCellCache";
 import type { Document } from "utils/createDocument";
 import { rowPoints } from "utils/rowPoints";
+
+/**
+ * Pins a row's number and frozen columns when its view is made. A ref that's the same function on every render is
+ * called only then, and a row the list recycles keeps its views, so it isn't pinned again each time it's reused.
+ */
+const pinToLeadingEdge = (view: NativeView | null) => {
+  if (view !== null) {
+    IronCalc.pinToLeadingEdge(view);
+  }
+};
 
 type GridRowProps = {
   document: Document;
@@ -33,10 +44,14 @@ const GridRow: React.FunctionComponent<GridRowProps> = ({
 
   return (
     <View
-      layout={{ flexDirection: "row", width: layout.width, height }}
+      layout={{
+        flexDirection: "row",
+        width: layout.width,
+        height,
+        paddingLeft: layout.pinnedWidth,
+      }}
       style={{ background: PALETTE.GRIDLINE }}
     >
-      <View layout={{ width: layout.pinnedWidth }} />
       <RowCells
         document={document}
         cache={cache}
@@ -47,11 +62,7 @@ const GridRow: React.FunctionComponent<GridRowProps> = ({
         selectedColumn={selectedColumn}
       />
       <View
-        ref={(view) => {
-          if (view !== null) {
-            IronCalc.pinToLeadingEdge(view);
-          }
-        }}
+        ref={pinToLeadingEdge}
         layout={{
           position: "absolute",
           left: 0,
