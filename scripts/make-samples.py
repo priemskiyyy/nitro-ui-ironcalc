@@ -301,11 +301,14 @@ def settle(path, rewrite=lambda name, data: data):
     properties and on each part of the zip, set to one date, so each run writes the same bytes."""
     with zipfile.ZipFile(path) as archive:
         parts = [(info.filename, archive.read(info.filename)) for info in archive.infolist()]
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(path, "w") as archive:
         for name, data in parts:
             if name == "docProps/core.xml":
                 data = re.sub(rb"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", SAVED_AT.encode(), data)
-            archive.writestr(zipfile.ZipInfo(name, date_time=ZIP_TIME), rewrite(name, data))
+            # writestr takes a ZipInfo's own compression, which is none by default, over the archive's.
+            part = zipfile.ZipInfo(name, date_time=ZIP_TIME)
+            part.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(part, rewrite(name, data))
 
 
 def excel_style_comment_links(name, data):
