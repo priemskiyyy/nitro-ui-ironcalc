@@ -6,8 +6,9 @@ import type { View as NativeView } from "nitro-ui-renderer/hybrids";
 export const useTapGesture = (
   onTap: (view: NativeView) => void
 ): TapGestureRecognizer[] => {
-  // One recognizer for the component's life, so the view keeps the same one from render to render.
+  // One array for the component's life: a new one makes the view set its recognizers again on every render.
   const [recognizer] = useState(() => new TapGestureRecognizer());
+  const [recognizers] = useState(() => [recognizer]);
   const handleTap = useEffectEvent(onTap);
 
   // Its handler is set once: each one set makes a native callback, which every cell of a row would otherwise make
@@ -18,5 +19,5 @@ export const useTapGesture = (
     };
   }, [recognizer]);
 
-  return [recognizer];
+  return recognizers;
 };
