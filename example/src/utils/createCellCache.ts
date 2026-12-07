@@ -5,7 +5,7 @@ import type { CellPage } from "types/CellPage";
 import { parseCellBlock } from "utils/parseCellBlock";
 
 /** What reading the pages on screen again found. */
-export type Refresh = {
+type Refresh = {
   changedCount: number;
   /** How long IronCalc took to read them, all together. */
   milliseconds: number;

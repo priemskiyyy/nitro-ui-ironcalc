@@ -3,7 +3,7 @@ import type { CellKind, HorizontalAlignment } from "nitro-ui-ironcalc";
 
 import type { ShownCell } from "types/ShownCell";
 
-export type TextAlignment = NonNullable<TextProps["textAlign"]>;
+type TextAlignment = NonNullable<TextProps["textAlign"]>;
 
 /** Where Excel's General alignment puts what a cell holds. */
 const GENERAL_ALIGNMENT = {

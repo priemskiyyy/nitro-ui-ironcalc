@@ -4,7 +4,7 @@ import type { BenchmarkState } from "types/BenchmarkState";
 import { messageOf } from "utils/messageOf";
 import { runBenchmark } from "utils/runBenchmark";
 
-export type Benchmark = {
+type Benchmark = {
   state: BenchmarkState;
   /** Runs the benchmark, unless it's running already. */
   run: () => void;
