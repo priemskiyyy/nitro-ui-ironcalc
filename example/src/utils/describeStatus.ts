@@ -13,7 +13,7 @@ export const describeStatus = (status: Status): string => {
       status.changedCount === 1
         ? "1 cell"
         : `${status.changedCount.toString()} cells`;
-    return `Recalculated in ${formatMilliseconds(status.milliseconds)}, ${cells} on screen changed`;
+    return `Recalculated in ${formatMilliseconds(status.milliseconds)}, ${cells} changed`;
   }
   if (status.type === "EXPORTED") {
     return `Saved ${formatBytes(status.byteCount)} in ${formatMilliseconds(status.milliseconds)}`;
