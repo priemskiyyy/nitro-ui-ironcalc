@@ -10,7 +10,7 @@ Run what covers the change before calling it done:
 - TypeScript: `pnpm typecheck`, `pnpm lint`, `pnpm format:check` from the root.
 - Swift and Kotlin: build the demo for iOS (`cd example && pnpm exec nitro-ui ios --build-only`) with no warnings from `app-ironcalc`, and for Android (`pnpm exec nitro-ui android --build-only --abi arm64-v8a`), then run the in-app tests on a simulator (`pnpm test --device <UDID>`) and an emulator (`pnpm test:android --device <serial>`).
 - A new test has to fail first: break the code it covers and watch it fail.
-- After changing Cargo.lock, run `node scripts/third-party-notices.mjs`: CI checks the notices are current. After changing `scripts/make-samples.py`, run `uv run scripts/make-samples.py`, and run it twice to see the files come out the same.
+- After changing Cargo.lock, run `node scripts/third-party-notices.mjs`: CI checks the notices are current. After changing `scripts/make-samples.py`, run `uv run scripts/make-samples.py`, and run it twice to see the files come out the same. After changing `scripts/make-icon.swift`, run `swift scripts/make-icon.swift`, which draws the icon for both platforms.
 
 ## Style
 
