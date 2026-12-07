@@ -1,6 +1,6 @@
 # nitro-ui-ironcalc
 
-Open an Excel workbook on a phone, change a number, and every formula that depends on it updates at once, with no internet. [IronCalc](https://www.ironcalc.com), the spreadsheet engine written in Rust, runs inside a [NitroUI](https://nitro-ui.com) app on a thread of its own, the sheet scrolls as a native grid with the file's formatting, and Share hands back a real .xlsx that opens in Excel, Numbers and Google Sheets with its formulas.
+Open an Excel workbook on a phone, change a number, and every formula that depends on it updates at once, with no internet. [IronCalc](https://www.ironcalc.com), the spreadsheet engine written in Rust, runs inside a [NitroUI](https://nitro-ui.com) app on a thread of its own, the sheet scrolls as a native grid with the file's formatting, and Share hands back a real .xlsx with its formulas.
 
 > [!WARNING]
 > An experiment, not meant for apps in production. It's for NitroUI 0.3 on iOS and Android, NitroUI itself is in alpha, and so is IronCalc.
@@ -106,7 +106,7 @@ IronCalc reads the file into its own model and writes a new one, so what it does
 | Column widths and frozen panes                                        | Sheet protection                         |
 | Merged cells, links, hidden sheets, conditional formats               | Print settings                           |
 
-The demo draws less than IronCalc keeps: italic, underlined and struck-through text show as plain, since NitroUI's text has none of them, merged cells aren't drawn as one, though the first one's text can run on over the rest, and conditional formats aren't drawn. Numbers opens IronCalc's exports with their values and formulas, a cross-sheet `SUMIF` over 10,000 rows included.
+The demo draws less than IronCalc keeps: italic, underlined and struck-through text show as plain, since NitroUI's text has none of them, merged cells aren't drawn as one, though the first one's text can run on over the rest, and conditional formats aren't drawn. Numbers opens IronCalc's exports with their values and formulas, a cross-sheet `SUMIF` over 10,000 rows included. openpyxl reads each sample's export back cell for cell, every formula with the value it was last worked out to, which Excel shows until it works the sheet out again. Excel itself and Google Sheets aren't checked yet.
 
 ## How it works
 
