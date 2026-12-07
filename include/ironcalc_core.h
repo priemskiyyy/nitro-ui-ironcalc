@@ -133,6 +133,15 @@ IronCalcBytes ironcalc_workbook_cell_input(const IronCalcWorkbook *_Nonnull work
 bool ironcalc_workbook_set_input(IronCalcWorkbook *_Nonnull workbook, uint32_t sheet, int32_t row, int32_t column,
                                  const uint8_t *_Nullable input, size_t length, IronCalcBytes *_Nullable failure);
 
+/// Takes back the last change and puts the `length` bytes of UTF-8 at `input` in a cell in its place, then works out
+/// every formula once, and returns true. Undo takes both back as one change: for a value dragged through many, as a
+/// slider does. With no change to take back, it's ironcalc_workbook_set_input. Returns false for a cell or sheet that
+/// doesn't exist, leaving the workbook as it was, and writes why to `failure` unless it's null. Nothing else may use
+/// the workbook during the call.
+bool ironcalc_workbook_replace_last_input(IronCalcWorkbook *_Nonnull workbook, uint32_t sheet, int32_t row,
+                                          int32_t column, const uint8_t *_Nullable input, size_t length,
+                                          IronCalcBytes *_Nullable failure);
+
 /// Takes back the last change, and works out every formula again. Returns false when there's nothing to take back.
 /// Nothing else may use the workbook during the call.
 bool ironcalc_workbook_undo(IronCalcWorkbook *_Nonnull workbook);

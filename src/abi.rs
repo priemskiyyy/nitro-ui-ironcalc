@@ -370,6 +370,37 @@ pub unsafe extern "C" fn ironcalc_workbook_set_input(
     false
 }
 
+/// Takes back the last change and puts the `length` bytes of UTF-8 at `input` in a cell in its place, then works out
+/// every formula once, and returns true. Undo takes both back as one change: for a value dragged through many, as a
+/// slider does. With no change to take back, it's `ironcalc_workbook_set_input`. Returns false for a cell or sheet that
+/// doesn't exist, leaving the workbook as it was, and writes why to `failure` unless it's null.
+///
+/// # Safety
+///
+/// `workbook` must be a live workbook, and nothing else may use it during the call. `input` must point to `length`
+/// bytes, unless `length` is 0. `failure` must be null or point to an `IronCalcBytes` this call can write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ironcalc_workbook_replace_last_input(
+    workbook: *mut IronCalcWorkbook,
+    sheet: u32,
+    row: i32,
+    column: i32,
+    input: *const u8,
+    length: usize,
+    failure: *mut IronCalcBytes,
+) -> bool {
+    // SAFETY: the caller promises a live workbook that only this call uses.
+    let IronCalcWorkbook(workbook) = unsafe { &mut *workbook };
+    // SAFETY: the caller promises `input` points to `length` bytes.
+    let input = String::from_utf8_lossy(unsafe { slice_or_empty(input, length) });
+    let Err(message) = workbook.replace_last_input(sheet, row, column, &input) else {
+        return true;
+    };
+    // SAFETY: the caller promises `failure` is null or writable.
+    unsafe { report(failure, message) };
+    false
+}
+
 /// Takes back the last change, and works out every formula again. Returns false when there's nothing to take back.
 ///
 /// # Safety

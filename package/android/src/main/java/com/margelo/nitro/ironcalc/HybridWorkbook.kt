@@ -58,6 +58,14 @@ internal constructor(
     return change { engine -> engine.setInput(input, sheetIndex, rowNumber, columnNumber) }
   }
 
+  override fun replaceLastInput(sheet: Double, row: Double, column: Double, input: String): Promise<WorkbookState> {
+    checkMainThread()
+    val sheetIndex = whole(sheet, 0, "A sheet")
+    val rowNumber = whole(row, 1, "A row")
+    val columnNumber = whole(column, 1, "A column")
+    return change { engine -> engine.replaceLastInput(input, sheetIndex, rowNumber, columnNumber) }
+  }
+
   override fun undo(): Promise<WorkbookState> {
     checkMainThread()
     return change(IronCalcEngine::undo)

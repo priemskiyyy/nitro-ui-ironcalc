@@ -165,6 +165,19 @@ JNIEXPORT jboolean JNICALL Java_com_margelo_nitro_ironcalc_IronCalcCore_setInput
   return static_cast<jboolean>(didSet);
 }
 
+JNIEXPORT jboolean JNICALL Java_com_margelo_nitro_ironcalc_IronCalcCore_replaceLastInput(JNIEnv *env, jclass,
+                                                                                         jlong handle, jint sheet,
+                                                                                         jint row, jint column,
+                                                                                         jbyteArray input,
+                                                                                         jobjectArray failure) {
+  std::vector<uint8_t> typed = bytes(env, input);
+  IronCalcBytes why = {nullptr, 0};
+  bool didSet = ironcalc_workbook_replace_last_input(workbook(handle), static_cast<uint32_t>(sheet), row, column,
+                                                     typed.data(), typed.size(), &why);
+  report(env, failure, why);
+  return static_cast<jboolean>(didSet);
+}
+
 JNIEXPORT jboolean JNICALL Java_com_margelo_nitro_ironcalc_IronCalcCore_undo(JNIEnv *, jclass, jlong handle) {
   return static_cast<jboolean>(ironcalc_workbook_undo(workbook(handle)));
 }

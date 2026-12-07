@@ -140,6 +140,19 @@ export declare class Workbook extends HybridObject {
     input: string
   ): Promise<WorkbookState>;
 
+  /**
+   * Takes back the last change and puts `input` in a cell in its place, then works out every formula once. Undo takes
+   * both back as one change: for a value dragged through many, as a slider does, which `setInput` starts and this
+   * carries on. With no change to take back, it's `setInput`.
+   *
+   * @throws If there's no such cell, leaving the workbook as it was.
+   */
+  replaceLastInput(
+    sheet: number,
+    row: number,
+    column: number,
+    input: string
+  ): Promise<WorkbookState>;
   /** Takes back the last change, if there's one. */
   undo(): Promise<WorkbookState>;
 

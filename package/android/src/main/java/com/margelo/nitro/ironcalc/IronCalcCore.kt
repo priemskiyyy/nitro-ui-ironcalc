@@ -42,6 +42,16 @@ internal object IronCalcCore {
     failure: Array<ByteArray?>,
   ): Boolean
 
+  @JvmStatic
+  external fun replaceLastInput(
+    workbook: Long,
+    sheet: Int,
+    row: Int,
+    column: Int,
+    input: ByteArray,
+    failure: Array<ByteArray?>,
+  ): Boolean
+
   @JvmStatic external fun undo(workbook: Long): Boolean
 
   @JvmStatic external fun redo(workbook: Long): Boolean

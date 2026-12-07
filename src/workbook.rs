@@ -289,6 +289,23 @@ impl Workbook {
         unpanicked(|| self.model.set_user_input(sheet, row, column, input))
     }
 
+    /// Takes back the last change and puts `input` in the cell in its place, then evaluates the workbook once, so that
+    /// undo takes both back as one change: for a value dragged through many, as a slider does. With no change to take
+    /// back, it's `set_input`.
+    pub fn replace_last_input(&mut self, sheet: u32, row: i32, column: i32, input: &str) -> Result<(), String> {
+        // The change is taken back with evaluation paused, since the new input is evaluated a moment later.
+        self.model.pause_evaluation();
+        let undone = unpanicked(|| self.model.undo());
+        self.model.resume_evaluation();
+        undone?;
+        let replaced = self.set_input(sheet, row, column, input);
+        if replaced.is_err() {
+            // A cell that doesn't exist leaves the workbook as it was, the change taken back made again.
+            self.redo();
+        }
+        replaced
+    }
+
     pub fn undo(&mut self) -> bool {
         self.model.undo().is_ok()
     }

@@ -66,6 +66,16 @@ final class HybridWorkbook: HybridWorkbookSpec {
     }
   }
 
+  func replaceLastInput(sheet: Double, row: Double, column: Double, input: String) throws -> any Promise<WorkbookState> {
+    dispatchPrecondition(condition: .onQueue(.main))
+    let sheet = try sheetIndex(sheet)
+    let row = try whole(row, from: 1, "A row")
+    let column = try whole(column, from: 1, "A column")
+    return change { engine in
+      try engine.replaceLastInput(input, sheet: sheet, row: row, column: column)
+    }
+  }
+
   func undo() throws -> any Promise<WorkbookState> {
     dispatchPrecondition(condition: .onQueue(.main))
     return change { engine in engine.undo() }

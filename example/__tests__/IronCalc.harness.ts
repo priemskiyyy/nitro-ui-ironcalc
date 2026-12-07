@@ -139,6 +139,21 @@ describe("Workbook", () => {
     expect(afterRedo.text).toBe("1,704.31 €");
   });
 
+  it("takes back a value dragged through many in one undo", async () => {
+    const workbook = await openBudget();
+    await workbook.setInput(BUDGET, INCOME.row, INCOME.column, "3300");
+    await workbook.replaceLastInput(BUDGET, INCOME.row, INCOME.column, "3700");
+    await workbook.replaceLastInput(BUDGET, INCOME.row, INCOME.column, "4000");
+    const dragged = await readCell(workbook, LEFT_EACH_MONTH);
+
+    const undone = await workbook.undo();
+    const afterUndo = await readCell(workbook, LEFT_EACH_MONTH);
+
+    expect(dragged.text).toBe("1,704.31 €");
+    expect(undone).toMatchObject({ canUndo: false, canRedo: true });
+    expect(afterUndo.text).toBe("904.31 €");
+  });
+
   it("reads what was typed in a cell, formula and all", async () => {
     const workbook = await openBudget();
 

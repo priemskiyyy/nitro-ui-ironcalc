@@ -1,6 +1,6 @@
 //! The C ABI's contract, tested only through the functions Swift and the JNI bridge call.
 //!
-//! The samples come from `samples/make_samples.py`, written by openpyxl, which keeps no values for formulas: every
+//! The samples come from `scripts/make-samples.py`, written by openpyxl, which keeps no values for formulas: every
 //! number a formula shows here, IronCalc worked out. The expected values were worked out apart, in Python.
 
 use std::ptr;
@@ -10,10 +10,14 @@ use ironcalc_core::{
     IronCalcBytes, IronCalcCells, IronCalcLine, IronCalcSheet, IronCalcStyle, IronCalcWorkbook, ironcalc_bytes_free,
     ironcalc_cells_free, ironcalc_workbook_can_redo, ironcalc_workbook_can_undo, ironcalc_workbook_cell_input,
     ironcalc_workbook_cells, ironcalc_workbook_column_width, ironcalc_workbook_create, ironcalc_workbook_destroy,
-    ironcalc_workbook_open, ironcalc_workbook_redo, ironcalc_workbook_row_height, ironcalc_workbook_set_input,
-    ironcalc_workbook_sheet, ironcalc_workbook_sheet_count, ironcalc_workbook_sheet_name, ironcalc_workbook_style,
-    ironcalc_workbook_undo, ironcalc_workbook_xlsx,
+    ironcalc_workbook_open, ironcalc_workbook_redo, ironcalc_workbook_replace_last_input, ironcalc_workbook_row_height,
+    ironcalc_workbook_set_input, ironcalc_workbook_sheet, ironcalc_workbook_sheet_count, ironcalc_workbook_sheet_name,
+    ironcalc_workbook_style, ironcalc_workbook_undo, ironcalc_workbook_xlsx,
 };
+
+/// `ironcalc_workbook_set_input` or `ironcalc_workbook_replace_last_input`.
+type PutInput =
+    unsafe extern "C" fn(*mut IronCalcWorkbook, u32, i32, i32, *const u8, usize, *mut IronCalcBytes) -> bool;
 
 const BUDGET: &[u8] = include_bytes!("../samples/budget.xlsx");
 const LOAN: &[u8] = include_bytes!("../samples/loan.xlsx");
@@ -135,11 +139,19 @@ impl Workbook {
     }
 
     fn set_input(&mut self, sheet: u32, row: i32, column: i32, input: &str) -> Result<(), String> {
+        self.put_input(ironcalc_workbook_set_input, sheet, row, column, input)
+    }
+
+    fn replace_last_input(&mut self, sheet: u32, row: i32, column: i32, input: &str) -> Result<(), String> {
+        self.put_input(ironcalc_workbook_replace_last_input, sheet, row, column, input)
+    }
+
+    fn put_input(&mut self, put: PutInput, sheet: u32, row: i32, column: i32, input: &str) -> Result<(), String> {
         let mut failure = no_bytes();
         // SAFETY: the workbook is live and only this call uses it, the pointer and length describe `input`, and
         // `failure` can be written.
         let did_set = unsafe {
-            ironcalc_workbook_set_input(
+            put(
                 self.0,
                 sheet,
                 row,
@@ -407,6 +419,45 @@ fn undo_takes_back_an_edit_and_redo_makes_it_again() {
     assert!(workbook.redo());
     assert_eq!(workbook.text(0, 19, 2), "1,704.31 €");
     assert!(!workbook.redo(), "there's nothing more to make again");
+}
+
+#[test]
+fn a_value_dragged_through_many_is_taken_back_by_one_undo() {
+    let mut workbook = Workbook::open(BUDGET);
+    workbook.set_input(0, 3, 2, "3300").expect("the cell exists");
+    workbook.replace_last_input(0, 3, 2, "3700").expect("the cell exists");
+    workbook.replace_last_input(0, 3, 2, "4000").expect("the cell exists");
+
+    assert_eq!(workbook.text(0, 19, 2), "1,704.31 €");
+    assert!(workbook.undo());
+    assert_eq!(workbook.text(0, 19, 2), "904.31 €");
+    assert!(!workbook.can_undo(), "the drag was one change");
+    assert!(workbook.redo());
+    assert_eq!(workbook.text(0, 19, 2), "1,704.31 €");
+}
+
+#[test]
+fn a_replacing_input_where_there_is_no_cell_leaves_the_workbook_as_it_was() {
+    let mut workbook = Workbook::open(BUDGET);
+    workbook.set_input(0, 3, 2, "4000").expect("the cell exists");
+
+    let failed = workbook.replace_last_input(9, 3, 2, "5000");
+
+    assert!(failed.is_err_and(|why| !why.is_empty()));
+    assert_eq!(workbook.text(0, 19, 2), "1,704.31 €");
+    assert!(workbook.undo());
+    assert!(!workbook.can_undo());
+}
+
+#[test]
+fn a_replacing_input_with_nothing_to_take_back_is_a_change_of_its_own() {
+    let mut workbook = Workbook::open(BUDGET);
+
+    workbook.replace_last_input(0, 3, 2, "4000").expect("the cell exists");
+
+    assert_eq!(workbook.text(0, 19, 2), "1,704.31 €");
+    assert!(workbook.undo());
+    assert_eq!(workbook.text(0, 19, 2), "904.31 €");
 }
 
 #[test]

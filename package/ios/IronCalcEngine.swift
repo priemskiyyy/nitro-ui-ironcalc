@@ -8,6 +8,11 @@ final class IronCalcEngine {
   private static let horizontals: [HorizontalAlignment] = [.general, .left, .center, .right]
   private static let verticals: [VerticalAlignment] = [.bottom, .center, .top]
 
+  /// `ironcalc_workbook_set_input` or `ironcalc_workbook_replace_last_input`.
+  private typealias PutInput = (
+    OpaquePointer, UInt32, Int32, Int32, UnsafePointer<UInt8>?, Int, UnsafeMutablePointer<IronCalcBytes>?
+  ) -> Bool
+
   private let workbook: OpaquePointer
 
   /// Opens the xlsx file in `xlsx`, and works out every formula, with `TODAY()` and `NOW()` in `timezone`.
@@ -120,10 +125,24 @@ final class IronCalcEngine {
   }
 
   func setInput(_ input: String, sheet: UInt32, row: Int32, column: Int32) throws {
+    try put(input, sheet: sheet, row: row, column: column, with: ironcalc_workbook_set_input)
+  }
+
+  func replaceLastInput(_ input: String, sheet: UInt32, row: Int32, column: Int32) throws {
+    try put(input, sheet: sheet, row: row, column: column, with: ironcalc_workbook_replace_last_input)
+  }
+
+  private func put(
+    _ input: String,
+    sheet: UInt32,
+    row: Int32,
+    column: Int32,
+    with putInput: PutInput
+  ) throws {
     var failure = IronCalcBytes()
     var input = input
     let didSet = input.withUTF8 { input in
-      ironcalc_workbook_set_input(workbook, sheet, row, column, input.baseAddress, input.count, &failure)
+      putInput(workbook, sheet, row, column, input.baseAddress, input.count, &failure)
     }
     guard didSet else {
       throw RuntimeError(Self.take(failure) ?? "IronCalc couldn't change the cell, and didn't say why.")

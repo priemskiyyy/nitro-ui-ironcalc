@@ -83,8 +83,22 @@ internal class IronCalcEngine(xlsx: ByteArray, timezone: String) {
     IronCalcCore.input(workbook, sheet, row, column)?.toString(Charsets.UTF_8) ?: ""
 
   fun setInput(input: String, sheet: Int, row: Int, column: Int) {
+    put(input, sheet, row, column, IronCalcCore::setInput)
+  }
+
+  fun replaceLastInput(input: String, sheet: Int, row: Int, column: Int) {
+    put(input, sheet, row, column, IronCalcCore::replaceLastInput)
+  }
+
+  private fun put(
+    input: String,
+    sheet: Int,
+    row: Int,
+    column: Int,
+    putInput: (Long, Int, Int, Int, ByteArray, Array<ByteArray?>) -> Boolean,
+  ) {
     val failure = arrayOfNulls<ByteArray>(1)
-    val didSet = IronCalcCore.setInput(workbook, sheet, row, column, input.toByteArray(Charsets.UTF_8), failure)
+    val didSet = putInput(workbook, sheet, row, column, input.toByteArray(Charsets.UTF_8), failure)
     check(didSet) { failure.message ?: "IronCalc couldn't change the cell, and didn't say why." }
   }
 
