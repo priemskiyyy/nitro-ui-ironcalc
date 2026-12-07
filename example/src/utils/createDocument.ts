@@ -7,6 +7,7 @@ import {
 
 import { SPARE_COLUMNS } from "constants/GRID";
 import type { CellAddress } from "types/CellAddress";
+import type { Drag } from "types/Drag";
 import type { MutableValue } from "types/MutableValue";
 import type { ObservableValue } from "types/ObservableValue";
 import type { Status } from "types/Status";
@@ -32,6 +33,11 @@ export type Document = {
   showSheet: (sheet: number) => void;
   /** Puts `input` in the selected cell, as if it were typed there, and selects the cell below, as Excel does. */
   commit: (input: string) => Promise<void>;
+  /**
+   * Starts dragging the selected cell's value through many: undo takes the whole drag back at once. While IronCalc
+   * works one value out, only the latest of those that come next waits for it.
+   */
+  startDrag: () => Drag;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   /** Saves the workbook as xlsx, and opens the share sheet with it. */
@@ -126,6 +132,42 @@ export const createDocument = (
       } catch (error) {
         fail(error);
       }
+    },
+    startDrag: () => {
+      const dragged = sheet.get();
+      const { row, column } = selection.get();
+      let hasPut = false;
+      let isPutting = false;
+      let waiting: string | undefined;
+
+      const put = async (input: string): Promise<void> => {
+        isPutting = true;
+        try {
+          const changed = hasPut
+            ? await workbook.replaceLastInput(dragged, row, column, input)
+            : await workbook.setInput(dragged, row, column, input);
+          hasPut = true;
+          await apply(changed);
+        } catch (error) {
+          fail(error);
+        }
+        isPutting = false;
+        const next = waiting;
+        waiting = undefined;
+        if (next !== undefined) {
+          await put(next);
+        }
+      };
+
+      return {
+        to: (input) => {
+          if (isPutting) {
+            waiting = input;
+            return;
+          }
+          put(input).catch(fail);
+        },
+      };
     },
     undo: async () => {
       try {

@@ -1,11 +1,11 @@
 # nitro-ui-ironcalc
 
-Open an Excel workbook on a phone, change a number, and every formula that depends on it updates at once, with no internet. [IronCalc](https://www.ironcalc.com), the spreadsheet engine written in Rust, runs inside a [NitroUI](https://nitro-ui.com) app on a thread of its own, the sheet scrolls as a native grid with the file's formatting, and Share hands back a real .xlsx with its formulas.
+Open an Excel workbook on a phone, drag a number up or down, and every formula that depends on it updates as you drag, with no internet. [IronCalc](https://www.ironcalc.com), the spreadsheet engine written in Rust, runs inside a [NitroUI](https://nitro-ui.com) app on a thread of its own, the sheet scrolls as a native grid with the file's formatting, and Share hands back a real .xlsx with its formulas.
 
 > [!WARNING]
 > An experiment, not meant for apps in production. It's for NitroUI 0.3 on iOS and Android, NitroUI itself is in alpha, and so is IronCalc.
 
-<img alt="The demo app on an iPhone simulator and an Android emulator, with the same household budget open. A formula bar at the top shows the selected cell, A1, and what's typed in it, beside Undo and Redo. Below, a grid with column letters and row numbers: the title in bold, the monthly income in euros, the savings goal as a percentage, a dark green header row with Category, Planned and Jan, ten categories with their amounts, and a bold total over a line. Sheet tabs and a line saying the 25 KB file opened in about a millisecond sit at the bottom." src="docs/ironcalc.png">
+<img alt="The demo app on an iPhone simulator and an Android emulator, with the same household budget open and its monthly income, B3, selected. On the iPhone the income is 3,200.00 €, 904.31 € is left each month, 28.3% is saved and Goal met? says Yes. On Android the dial at the bottom, a ruler with a green needle captioned Drag to change B3, has dragged the income down to 2,650.00 €: 354.31 € is left, 13.4% is saved, Goal met? says Not yet, and the line under the dial says it recalculated in 0.1 ms and 13 cells changed." src="docs/ironcalc.png">
 
 ## Using it
 
@@ -32,6 +32,10 @@ block.texts[2 * 8 + 1]; // B3: "3,200.00 €"
 await workbook.setInput(0, 3, 2, "4000");
 await workbook.setInput(0, 3, 3, "=PMT(5%/12,360,-250000)");
 await workbook.input(0, 19, 2); // "=$B$3-F17", as typed
+
+// A number dragged through many values: each after the first replaces the one before, so one undo takes the drag back.
+await workbook.setInput(0, 3, 2, "3250");
+await workbook.replaceLastInput(0, 3, 2, "3300");
 
 const file = await workbook.exportXlsx("Budget.xlsx");
 await IronCalc.share(file.path);
@@ -126,6 +130,7 @@ The same Rust core, built as a static library for each ABI and linked into Nitro
 
 - It opens the household budget, and the Open menu has three more samples, made by `scripts/make-samples.py` with made-up numbers: a loan of 300 monthly payments, a sales sheet of 10,000 rows with `XLOOKUP` and a `SUMIF` on another sheet, and one of each Excel feature. **From Files…** opens the system's picker.
 - Tap a cell to select it, type a number or a formula in the formula bar, and Return puts it in the cell and moves down a row. The cells it changed flash. Undo and Redo sit beside the bar, and the line at the bottom says how long IronCalc took. Tapping that line runs the benchmark.
+- A cell that holds a plain number brings up a dial in place of the sheet tabs, so the grid keeps its height and the formulas below stay in sight. Dragging it moves the number in steps of a twentieth of its size, 50 for 3,200 and 0.5% for 15%, and every formula is worked out again at each step. While IronCalc works one out, only the latest step waits, and one Undo takes the whole drag back.
 - **Share** exports the workbook and opens the share sheet. The app opens workbooks other apps send it.
 - It stays light and in portrait.
 
@@ -148,14 +153,14 @@ IronCalc adds 7.3 MB to the iPhone app and 7.3 MB to the Android one, which stor
 
 ## What's here
 
-| Path             |                                                                                                                                                                                         |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/`, `tests/` | The Rust crate: a workbook (`workbook.rs`) and its C functions (`abi.rs`), tested through those functions.                                                                              |
-| `include/`       | The C header and module map that Swift imports as `IronCalcCore`.                                                                                                                       |
-| `samples/`       | The sample workbooks, which `scripts/make-samples.py` writes the same every run.                                                                                                        |
-| `package/`       | The Nitro module: its TypeScript spec (`src/`), the Swift (`ios/`) and the Kotlin and JNI (`android/`) that implement it, and `Package.swift`.                                          |
-| `example/`       | The demo app, with its iOS and Android projects, and the module's tests, which run inside it (`__tests__/`).                                                                            |
-| `scripts/`       | `build-ios.sh` builds the crate into `package/Frameworks/IronCalcCore.xcframework`, `build-android.sh` into `package/android/libs`, and `third-party-notices.mjs` lists what they link. |
+| Path             |                                                                                                                                                                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`, `tests/` | The Rust crate: a workbook (`workbook.rs`) and its C functions (`abi.rs`), tested through those functions.                                                                                                                                |
+| `include/`       | The C header and module map that Swift imports as `IronCalcCore`.                                                                                                                                                                         |
+| `samples/`       | The sample workbooks, which `scripts/make-samples.py` writes the same every run.                                                                                                                                                          |
+| `package/`       | The Nitro module: its TypeScript spec (`src/`), the Swift (`ios/`) and the Kotlin and JNI (`android/`) that implement it, and `Package.swift`.                                                                                            |
+| `example/`       | The demo app, with its iOS and Android projects, and the module's tests, which run inside it (`__tests__/`).                                                                                                                              |
+| `scripts/`       | `build-ios.sh` builds the crate into `package/Frameworks/IronCalcCore.xcframework`, `build-android.sh` into `package/android/libs`, and `third-party-notices.mjs` lists what they link. `make-icon.swift` draws the demo's icon for both. |
 
 ## Build and test
 

@@ -3,7 +3,9 @@ export const PALETTE = {
   DESK: "#F4F5F4",
   BAR: "#FFFFFF",
   PAPER: "#FFFFFF",
+  PAPER_CLEAR: "#FFFFFF00",
   GRIDLINE: "#E8EBE9",
+  GRIDLINE_STRONG: "#C9CFCC",
   HEADER: "#F1F3F2",
   HEADER_INK: "#69716D",
   INK: "#1E2321",
@@ -14,4 +16,5 @@ export const PALETTE = {
   FLASH: "#FFE07A",
   FAILURE: "#9A4D12",
   SCRIM: "#1E232199",
+  SHADOW: "#1E232133",
 } as const;
