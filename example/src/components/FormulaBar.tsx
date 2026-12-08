@@ -87,7 +87,7 @@ const FormulaBar: React.FunctionComponent<FormulaBarProps> = ({ document }) => {
           }
         }}
         multiline
-        placeholder="Type a number or =formula"
+        placeholder="A number or =formula"
         onBeforeTextChange={(edit) => {
           if (!edit.proposedText.includes("\n")) {
             return edit.proposedText;
